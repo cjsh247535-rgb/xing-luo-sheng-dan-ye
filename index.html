@@ -247,7 +247,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.--></head>
 <small>MP3 / M4A / OGG，本机 ≤10 MB，导出 ≤2 MB。建议截取 30–60 秒副歌。仅限私人本地播放，请使用自有版权音频。照片、视频和音乐均不上传。</small>
 <button id="link">生成无媒体收礼链接</button><small>链接发给对方，微信里点开即可收礼。含照片/音乐时请在电脑上导出离线礼盒。</small><textarea id="address" readonly hidden aria-label="收礼链接"></textarea>
 </section>
-<footer><div role="status" id="status"></div><button id="preview">预览收礼视角</button><button id="export" class="primary">导出离线礼盒</button></footer></dialog>
+<footer><div role="status" id="status"></div><button id="preview">预览收礼视角</button><button id="exportFile">导出离线礼盒</button><button id="export" class="primary">生成收礼链接</button></footer></dialog>
 <dialog id="collection"><button class="close" aria-label="关闭">×</button><h2>心意袋</h2><div id="items"></div></dialog>
 <dialog id="note"><button class="close" aria-label="合上">×</button><header>Happy Christmas</header><h2 id="forName"></h2><div id="media"></div><p id="content"></p><p id="extra"></p><div id="signed"></div><div class="actions"><button class="primary" id="return">回到树下</button><button id="read">总贺卡</button><span id="stamp"></span></div></dialog>
 <script id="parcel" type="application/json"></script>
@@ -1098,7 +1098,10 @@ $('link').onclick=()=>{
 };
 $('export').onclick=()=>{
  if(!ready())return;
- if(isTouchMob){if(cfg.music||cfg.gifts.some(g=>g.data))return tell('含照片/音乐时手机无法生成链接，请去掉媒体，或在电脑上导出。');$('link').click();return}
+ {if(cfg.music||cfg.gifts.some(g=>g.data))return tell('含照片/音乐时链接装不下，请去掉媒体，或点「导出离线礼盒」。');$('link').click();return}
+};
+$('exportFile').onclick=()=>{
+ if(!ready())return;
  if(cfg.music&&cfg.music.split(',')[1].replace(/=+$/,'').length*3/4>=2097153)return tell('配乐超过 2 MB，请换用短片段或切回内置。');
  const data=JSON.stringify(cfg,(k,v)=>k==='file'?undefined:v).replace(/</g,'\\u003c');
  source.querySelector('#parcel').textContent=data;
@@ -1107,7 +1110,7 @@ $('export').onclick=()=>{
  let a=document.createElement('a');a.download='星落圣诞夜-致'+pref.name+'-收礼.html';a.href=url;a.click();
  setTimeout(()=>URL.revokeObjectURL(url),60000);tell('已请求下载，请在下载目录查看收礼文件。')
 };
-themes();counts();list();if(isTouchMob)$('export').textContent='生成收礼链接'
+themes();counts();list()
 }
 
 </script><script>
