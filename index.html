@@ -914,6 +914,7 @@ function unlock(e){
 }
 for(const type of ['touchstart','touchend','pointerdown','pointerup','click','keydown'])
  document.addEventListener(type,unlock,{capture:true,passive:true});
+if(window.WeixinJSBridge)WeixinJSBridge.invoke('getNetworkType',{},()=>unlock());else document.addEventListener('WeixinJSBridgeReady',()=>{try{WeixinJSBridge.invoke('getNetworkType',{},()=>unlock())}catch(e){unlock()}},false);
 function sound(mode){
  attempt++;trackAudio.pause();musicMode(mode);
  if(mode===4&&playing){
@@ -997,7 +998,7 @@ $('bag').onclick=()=>{
 document.querySelectorAll('dialog').forEach(d=>{
  d.querySelector('.close').onclick=()=>d.close();d.onclick=e=>{if(e.target===d){let b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close()}}
 });
-$('music').onclick=()=>{manualOff=playing;sound(manualOff?0:preferred()||1);show(['已静音','铃儿响叮当','平安夜','只听铃声','专属配乐'][pref.song],1.65)};
+$('music').onclick=()=>{if(playing&&audio&&audio.state!=='running'){audio.resume().catch(()=>{});show(['已静音','铃儿响叮当','平安夜','只听铃声','专属配乐'][pref.song],1.65);return}manualOff=playing;sound(manualOff?0:preferred()||1);show(['已静音','铃儿响叮当','平安夜','只听铃声','专属配乐'][pref.song],1.65)};
 pref={song:0};
 
 </script><script data-maker>
