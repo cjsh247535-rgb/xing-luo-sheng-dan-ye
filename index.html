@@ -884,11 +884,17 @@ const spots=['树下 · 酒红丝绒盒','树下 · 松绿丝绒盒','树上 · 
 const texts=['愿你回家的路上，\n总有一盏灯为你亮着。','兑换一次热可可约会。\n有效期是整个冬天。','下次见面，给你一个大大的拥抱。','一起去看今年的第一场雪。','今天的口令是「想你了」。','一张不用早起的周末券。','谢谢你，陪我走过这一年。','我把最亮的那颗星留给你。','平安喜乐，日日如愿。','明年冬天，也一起过吧。'];
 function fresh(i){return {spot:[5,2,3,0,6,4,1,7,5,3][i%10],type:[1,3,5].includes(i)?3:i===4?4:0,text:texts[i%10],card:'',attach:true,data:''}}
 let cfg={name:'案头有只猫',headline:'星落圣诞夜',sub:0,wish:'愿你岁岁有光，时时欢喜',words:'把今晚的星光与冬日的惊喜，\n悄悄藏进这棵冷杉树里送给你。\n\n愿所有的等待，都有温柔的回音。',openMode:0,pair:0,lit:true,seal:true,sign:'今冬，给最想念的你',counts:[3,2,2,3,2],gifts:texts.map((_,i)=>fresh(i)),theme:0,song:1,vol:65,loop:true,music:''};
-const packed=$('parcel').textContent.trim(),linked=location.hash.startsWith('#gift='),locked=!!packed||linked;
+
+function b64u(str){const b=new TextEncoder().encode(str);let x='';for(let i=0;i<b.length;i+=8192)x+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(x).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function ub64u(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const x=atob(t),b=Uint8Array.from(x,c=>c.charCodeAt(0));return new TextDecoder().decode(b)}
+const DEF={name:'案头有只猫',headline:'星落圣诞夜',sub:0,wish:'愿你岁岁有光，时时欢喜',words:'把今晚的星光与冬日的惊喜，\n悄悄藏进这棵冷杉树里送给你。\n\n愿所有的等待，都有温柔的回音。',openMode:0,pair:0,lit:true,seal:true,sign:'今冬，给最想念的你',counts:[3,2,2,3,2],theme:0,song:1,vol:65,loop:true};
+function packCfg(c){const o={},K={name:'n',headline:'h',sub:'s',wish:'w',words:'W',openMode:'o',pair:'p',lit:'l',seal:'e',sign:'g',counts:'c',theme:'t',song:'m',vol:'v',loop:'r'};for(const k in K)if(JSON.stringify(c[k])!==JSON.stringify(DEF[k]))o[K[k]]=c[k];o.G=c.gifts.map(g=>[g.spot,g.type,g.text,g.card||'',g.attach?1:0]);return b64u(JSON.stringify(o))}
+function unpackCfg(t){const o=JSON.parse(ub64u(t)),c={...DEF,music:''},K={n:'name',h:'headline',s:'sub',w:'wish',W:'words',o:'openMode',p:'pair',l:'lit',e:'seal',g:'sign',c:'counts',t:'theme',m:'song',v:'vol',r:'loop'};for(const k in K)if(k in o)c[K[k]]=o[k];c.gifts=(o.G||[]).map(a=>({spot:a[0],type:a[1],text:a[2],card:a[3]||'',attach:!!a[4],data:''}));return c}
+const packed=$('parcel').textContent.trim(),linked=location.hash.startsWith('#gift=')||location.hash.startsWith('#g='),locked=!!packed||linked;
 if(locked){
  document.querySelectorAll('[data-maker]').forEach(n=>n.remove());
  try{
- let raw=JSON.parse(packed||decodeURIComponent(location.hash.slice(6)));
+ let raw=packed?JSON.parse(packed):location.hash.startsWith('#g=')?unpackCfg(location.hash.slice(3)):JSON.parse(decodeURIComponent(location.hash.slice(6)));
  if(!Array.isArray(raw.gifts)||raw.gifts.length<1||raw.gifts.length>20||!names[raw.theme]||!Array.isArray(raw.counts)||raw.counts.length!==5||!raw.counts.every(n=>Number.isInteger(n)&&n>=0&&n<=24)||!raw.gifts.every(g=>spots[g.spot]&&types[g.type]))throw Error();
  cfg=raw;if(linked){cfg.music='';cfg.gifts.forEach(g=>g.data='')}
  }catch{cfg.wish='收礼内容不完整，请重新导出'}
@@ -1088,7 +1094,7 @@ $('preview').onclick=()=>{if(ready()){enter(true);panel.close()}};
 $('link').onclick=()=>{
  if(!ready())return;
  if(cfg.music||cfg.gifts.some(g=>g.data))return tell('含媒体时请导出离线礼盒。');
- let a=$('address');a.hidden=false;a.value=location.href.split('#')[0]+'#gift='+encodeURIComponent(JSON.stringify(cfg));a.focus();a.select();if(navigator.clipboard)navigator.clipboard.writeText(a.value).then(()=>tell('收礼链接已复制，粘贴发给对方即可。')).catch(()=>tell('链接已选中，请复制。'));else tell('链接已选中，请复制。文字包含在链接里。')
+ let a=$('address');a.hidden=false;a.value=location.href.split('#')[0]+'#g='+packCfg(cfg);a.focus();a.select();if(navigator.clipboard)navigator.clipboard.writeText(a.value).then(()=>tell('收礼链接已复制，粘贴发给对方即可。')).catch(()=>tell('链接已选中，请复制。'));else tell('链接已选中，请复制。文字包含在链接里。')
 };
 $('export').onclick=()=>{
  if(!ready())return;
@@ -1134,7 +1140,7 @@ function safeInitDraw(){try{return initGPU()}catch(e){gl=null;const fresh=stage.
 stage.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>{if(gl&&gl.isContextLost()){gl=null;draw=safeInitDraw()}},1200)});
 stage.addEventListener('webglcontextrestored',()=>{draw=safeInitDraw()});
 enter(locked);if(!locked)initMaker();
-if(!packed)addEventListener('hashchange',()=>{if(location.hash.startsWith('#gift='))location.reload()});
+if(!packed)addEventListener('hashchange',()=>{if(location.hash.startsWith('#gift=')||location.hash.startsWith('#g='))location.reload()});
 
 img.onload=()=>{draw=safeInitDraw();requestAnimationFrame(frame)};img.onerror=()=>{document.body.dataset.ready='0'};img.src=ATLAS;
 
