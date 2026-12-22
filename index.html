@@ -245,7 +245,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.--></head>
 <div id="trackName"></div><div class="actions"><button id="listen">试听</button><button id="reset">切回内置</button><label><input id="loop" type="checkbox"> 循环</label></div>
 <label>音量<input id="vol" type="range" min="0" max="100"></label>
 <small>MP3 / M4A / OGG，本机 ≤10 MB，导出 ≤2 MB。建议截取 30–60 秒副歌。仅限私人本地播放，请使用自有版权音频。照片、视频和音乐均不上传。</small>
-<button id="link">生成无媒体收礼链接</button><small>本地链接需在原文件所在位置打开。含媒体请直接导出礼盒。</small><textarea id="address" readonly hidden aria-label="收礼链接"></textarea>
+<button id="link">生成无媒体收礼链接</button><small>链接发给对方，微信里点开即可收礼。含照片/音乐时请在电脑上导出离线礼盒。</small><textarea id="address" readonly hidden aria-label="收礼链接"></textarea>
 </section>
 <footer><div role="status" id="status"></div><button id="preview">预览收礼视角</button><button id="export" class="primary">导出离线礼盒</button></footer></dialog>
 <dialog id="collection"><button class="close" aria-label="关闭">×</button><h2>心意袋</h2><div id="items"></div></dialog>
@@ -1088,10 +1088,11 @@ $('preview').onclick=()=>{if(ready()){enter(true);panel.close()}};
 $('link').onclick=()=>{
  if(!ready())return;
  if(cfg.music||cfg.gifts.some(g=>g.data))return tell('含媒体时请导出离线礼盒。');
- let a=$('address');a.hidden=false;a.value=location.href.split('#')[0]+'#gift='+encodeURIComponent(JSON.stringify(cfg));a.focus();a.select();tell('链接已选中，请复制。文字包含在链接里。')
+ let a=$('address');a.hidden=false;a.value=location.href.split('#')[0]+'#gift='+encodeURIComponent(JSON.stringify(cfg));a.focus();a.select();if(navigator.clipboard)navigator.clipboard.writeText(a.value).then(()=>tell('收礼链接已复制，粘贴发给对方即可。')).catch(()=>tell('链接已选中，请复制。'));else tell('链接已选中，请复制。文字包含在链接里。')
 };
 $('export').onclick=()=>{
  if(!ready())return;
+ if(isTouchMob){if(cfg.music||cfg.gifts.some(g=>g.data))return tell('含照片/音乐时手机无法生成链接，请去掉媒体，或在电脑上导出。');$('link').click();return}
  if(cfg.music&&cfg.music.split(',')[1].replace(/=+$/,'').length*3/4>=2097153)return tell('配乐超过 2 MB，请换用短片段或切回内置。');
  const data=JSON.stringify(cfg,(k,v)=>k==='file'?undefined:v).replace(/</g,'\\u003c');
  source.querySelector('#parcel').textContent=data;
@@ -1100,7 +1101,7 @@ $('export').onclick=()=>{
  let a=document.createElement('a');a.download='星落圣诞夜-致'+pref.name+'-收礼.html';a.href=url;a.click();
  setTimeout(()=>URL.revokeObjectURL(url),60000);tell('已请求下载，请在下载目录查看收礼文件。')
 };
-themes();counts();list()
+themes();counts();list();if(isTouchMob)$('export').textContent='生成收礼链接'
 }
 
 </script><script>
